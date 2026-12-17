@@ -219,27 +219,27 @@ export class SocialMediaStudioTrigger implements INodeType {
 		}
 
 		const body = (req.body ?? {}) as {
-			event?: string;
+			event?: unknown;
 			category?: string;
 			timestamp?: string;
 			data?: IDataObject;
 		};
-		const event = body.event;
+		const event = typeof body.event === 'string' ? body.event : undefined;
 
-		// Filter against the user's selected events
-		if (
-			event &&
-			subscribedEvents?.length &&
-			!subscribedEvents.includes(event)
-		) {
+		// Start the workflow only for an event the user selected. A delivery
+		// without an event name (missing, empty or not a string) matches none.
+		if (!event || !subscribedEvents?.includes(event)) {
 			return {
-				webhookResponse: { status: 200, body: { ignored: true, event } },
+				webhookResponse: {
+					status: 200,
+					body: event ? { ignored: true, event } : { ignored: true },
+				},
 				noWebhookResponse: false,
 			};
 		}
 
 		const payload: IDataObject = {
-			event: body.event,
+			event,
 			category: body.category,
 			timestamp: body.timestamp,
 			data: body.data ?? {},
