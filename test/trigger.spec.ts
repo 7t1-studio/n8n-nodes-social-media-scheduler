@@ -3,21 +3,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { SocialMediaStudioTrigger } from '../nodes/SocialMediaStudioTrigger/SocialMediaStudioTrigger.node';
 
 const node = new SocialMediaStudioTrigger();
+const MISSING_EVENT = Symbol('missing event');
 function context({
 	signature,
 	secret = 'local-secret',
 	verify = true,
-	event = 'post.published',
+	event = 'post.published' as unknown,
 }: {
 	signature?: string;
 	secret?: string;
 	verify?: boolean;
-	event?: string;
+	event?: unknown;
 } = {}) {
 	const rawBody = Buffer.from(
 		JSON.stringify(
 			{
-				event,
+				...(event === MISSING_EVENT ? {} : { event }),
 				category: 'post',
 				timestamp: '2030-01-01',
 				data: { id: 'post-1' },
@@ -104,6 +105,19 @@ describe('actual trigger implementation', () => {
 		const r = await node.webhook.call(ctx as never);
 		expect(r.workflowData).toBeUndefined();
 	});
+	for (const [label, event] of [
+		['a missing event name', MISSING_EVENT],
+		['an empty event name', ''],
+		['a non-string event name', 42],
+		['a null event name', null],
+	] as const)
+		it(`ignores a signed delivery with ${label}`, async () => {
+			const { ctx, response } = context({ event });
+			const r = await node.webhook.call(ctx as never);
+			expect(r.workflowData).toBeUndefined();
+			expect(r.webhookResponse).toEqual({ status: 200, body: { ignored: true } });
+			expect(response.status).not.toHaveBeenCalled();
+		});
 	it('supports the explicit debug setting', async () => {
 		const { ctx } = context({ verify: false, secret: '', signature: '' });
 		expect((await node.webhook.call(ctx as never)).workflowData).toBeDefined();
