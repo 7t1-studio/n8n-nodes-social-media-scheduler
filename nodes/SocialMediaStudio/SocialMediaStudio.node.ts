@@ -23,6 +23,12 @@ import { executePost, postFields, postOperations } from './descriptions/PostDesc
 import { executeDraft, draftFields, draftOperations } from './descriptions/DraftDescription';
 import { executeMedia, mediaFields, mediaOperations } from './descriptions/MediaDescription';
 import { executeSocialAccount, socialAccountFields, socialAccountOperations } from './descriptions/SocialAccountDescription';
+import {
+	assistantFields,
+	assistantOperations,
+	assistantResourceOptions,
+} from './descriptions/AssistantDescription';
+import { ASSISTANT_RESOURCES, executeAssistant } from './descriptions/AssistantResources';
 
 export class SocialMediaStudio implements INodeType {
 	description: INodeTypeDescription = {
@@ -36,7 +42,8 @@ export class SocialMediaStudio implements INodeType {
 		version: 1,
 		usableAsTool: true,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Create and schedule posts, drafts, and media across your connected social accounts.',
+		description:
+			'Create and schedule posts, answer your inbox, read analytics, and run approvals, Auto-share and Platform Sync across your connected social accounts.',
 		defaults: { name: 'Social Media Studio' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
@@ -53,7 +60,8 @@ export class SocialMediaStudio implements INodeType {
 					{ name: 'Media', value: 'media' },
 					{ name: 'Post', value: 'post' },
 					{ name: 'Social Account', value: 'socialAccount' },
-				],
+					...assistantResourceOptions,
+				].sort((a, b) => a.name.localeCompare(b.name)),
 			},
 			...postOperations,
 			...postFields,
@@ -63,6 +71,8 @@ export class SocialMediaStudio implements INodeType {
 			...mediaFields,
 			...socialAccountOperations,
 			...socialAccountFields,
+			...assistantOperations,
+			...assistantFields,
 			...outputFields,
 		],
 	};
@@ -93,7 +103,9 @@ export class SocialMediaStudio implements INodeType {
 					case 'media':          result = await executeMedia.call(this, operation, i); break;
 					case 'socialAccount':  result = await executeSocialAccount.call(this, operation, i); break;
 					default:
-						throw new NodeOperationError(this.getNode(), `The resource '${resource}' is not supported`);
+						if (!ASSISTANT_RESOURCES.includes(resource))
+							throw new NodeOperationError(this.getNode(), `The resource '${resource}' is not supported`);
+						result = await executeAssistant.call(this, resource, operation, i);
 				}
 				result = shapeOutput.call(this, resource, operation, result, i);
 

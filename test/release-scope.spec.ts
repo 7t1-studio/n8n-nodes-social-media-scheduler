@@ -2,13 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { SocialMediaStudio } from '../nodes/SocialMediaStudio/SocialMediaStudio.node';
 import { SO_ME_EVENTS } from '../nodes/SocialMediaStudioTrigger/events';
 
-describe('initial release scope', () => {
-	it('only exposes core publishing resources', () => {
+describe('release scope', () => {
+	it('exposes the publishing resources and the assistant resources of 0.3.0', () => {
 		const node = new SocialMediaStudio();
 		const resource = node.description.properties.find((property) => property.name === 'resource');
 		const values = resource?.options?.map((option) => 'value' in option ? option.value : undefined);
 
-		expect(values).toEqual(['draft', 'media', 'post', 'socialAccount']);
+		expect(values).toEqual([
+			'analytics',
+			'approval',
+			'autoShare',
+			'draft',
+			'inbox',
+			'media',
+			'platformSync',
+			'post',
+			'postComment',
+			'savedReply',
+			'socialAccount',
+			'teamMember',
+		]);
 	});
 
 	it('only exposes essential publishing events', () => {

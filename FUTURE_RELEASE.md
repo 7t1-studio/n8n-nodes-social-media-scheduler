@@ -1,21 +1,13 @@
 # Future release scope
 
-The initial n8n release is intentionally focused on the highest-value publishing workflow:
+0.3.0 brought back Analytics, Comments, Inbox and Saved replies, and added Approvals, Team members, Auto-share and Platform Sync. They run the tools of the Social Media Studio MCP posting catalog (`/mcp/posting`), whose contract is the one Claude and ChatGPT use, and their request mapping, conversions, list output and errors have automated coverage.
 
-- Posts
-- Drafts
-- Media
-- Social accounts
-- Essential publishing webhook events
+## Still deferred
 
-The resources below are not part of this package. Their earlier implementations are in the git history of this repository (commit `b2eab5e` and before). They can be promoted into a later release after the core publishing flow has production usage and dedicated integration tests.
-
-## Deferred resources
-
-- Analytics
-- Comments
-- Inbox conversations and replies
-- Saved replies
+- Saved replies: create, update and delete (only Get Many is in the MCP posting catalog)
+- AI generation (captions, images, videos)
+- Webhook subscriptions as a resource (the trigger manages its own)
+- Google Business Profile locations (the MCP tool `list_gmb_locations`)
 
 ## Deferred webhook events
 

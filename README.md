@@ -26,6 +26,14 @@ The package contains two nodes.
 | Draft | Create, Get, Get Many, Update, Delete, Convert to Post |
 | Media | Upload, Upload to Library, Get Upload URL, Get Library Upload URL, Get File, Get Many Files, Search, Validate, Get Rules, Delete, Bulk Delete, Move File, Rename File, Create Folder, Get Many Folders, Rename Folder, Move Folder, Delete Folder |
 | Social Account | Get, Get Many, Get TikTok Creator Info, List Pinterest Boards, List Discord Channels, List Slack Channels |
+| Analytics | Get Overview, Get Top Posts, Get Account, Get Account Content, Get Post |
+| Approval | Get Many, Approve, Reject, Update Comment |
+| Inbox | Get Overview, Get Conversations, Get Messages, Search, Reply, Send Private Reply, React, Edit Message, Delete Message, Hide Message, Update Conversation, Assign Conversation, Update Many |
+| Post Comment | Get Many, Create, Update, Delete, Mark as Read (internal team comments on a post) |
+| Saved Reply | Get Many |
+| Team Member | Get Many |
+| Auto-Share | Get Sources, Get Source Options, Get Rules, Get Rule Items, Create Rule, Update Rule, Turn Rule On or Off, Run Rule Now, Delete Rule |
+| Platform Sync | Get Overview, Get History, Create Rule, Update Rule, Pause Rule, Resume Rule, Delete Rule, Retry Delivery, Cancel Delivery |
 
 Posts and drafts can go to Bluesky, Dev.to, Discord, Dribbble, Facebook, Instagram, LinkedIn (personal and Page), Mastodon, Pinterest, Slack, Threads, TikTok, Twitter/X, WordPress, and YouTube. The post types and options that you can use depend on the destination account.
 
@@ -40,6 +48,8 @@ Fields that point to one post, draft, file, folder, or social account have a **F
 | Simplified (default) | Up to 10 of the most useful fields. Nested values, such as the account name, move to the top level. |
 | Raw | All the fields that the API returns. |
 | Selected Fields | The ID and the fields that you select in **Fields**. |
+
+Analytics, Approval, Inbox, Post Comment, Saved Reply, Team Member, Auto-Share and Platform Sync run the same tools that Claude and ChatGPT use through the Social Media Studio MCP server, with the same plan limits. Their **Get Many** operations return one item per record; **Get Messages** and **Search** return one item with the records and the cursor for the next page. Fields that take several IDs accept a comma-separated list, and **Routes** and **Source Filters** take JSON.
 
 The n8n AI Agent can use this node as a tool. Use **Simplified** or **Selected Fields** for a tool, so that the agent receives fewer fields.
 
@@ -132,10 +142,13 @@ pnpm test
 pnpm build
 ```
 
+The fields of the MCP-backed resources are generated from `scripts/assistant-tools.json`, a copy of the input schemas of the Social Media Studio MCP posting tools. After a schema changes, update that file and run `node scripts/generate-assistant-resources.mjs`; `pnpm test` fails while `AssistantDescription.ts` is out of date.
+
 The tests cover the operation list, request mapping, thread and media options, paging, the **Output** modes, the **From List** searches, labels and field order, error messages, MCP JSON and SSE responses, webhook signatures, and the subscription lifecycle.
 
 ## Version history
 
+- **0.3.0** — Adds Analytics, Approval, Inbox, Post Comment, Saved Reply, Team Member, Auto-Share and Platform Sync: 47 operations that run the Social Media Studio MCP posting tools, the same ones Claude and ChatGPT use. Existing operations, parameter names and trigger events do not change.
 - **0.2.3** — The trigger ignores a delivery that has no event name (missing, empty or not text). Before, such a delivery started the workflow even when it matched none of the selected events.
 - **0.2.2** — Date fields (Schedule For, the calendar range) are read in the time zone of the workflow and sent to the API in UTC. Before, the API read them in the server's time zone, so a post could publish hours early or late.
 - **0.2.1**

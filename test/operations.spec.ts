@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SocialMediaStudio } from '../nodes/SocialMediaStudio/SocialMediaStudio.node';
 import { postingTool } from '../nodes/SocialMediaStudio/PostingFunctions';
+import { assistantTools } from '../nodes/SocialMediaStudio/descriptions/AssistantDescription';
 import { NodeHelpers } from 'n8n-workflow';
 import type { IHttpRequestOptions } from 'n8n-workflow';
 
 const node = new SocialMediaStudio();
-const input = {
+const input: Record<string, unknown> = {
 	text: 'QA head',
 	socialMedia: 'BLUESKY',
 	postType: 'TEXT',
@@ -71,7 +72,35 @@ export const operationCases = [
 	['media', 'deleteFolder', 'DELETE', '/v1/media/folders/folder-1'],
 	['media', 'moveFolder', 'PATCH', '/v1/media/folders/folder-1/move'],
 	['media', 'renameFolder', 'PATCH', '/v1/media/folders/folder-1/rename'],
+	// Analytics, Approval, Auto-Share, Inbox, Platform Sync, Post Comment, Saved Reply and
+	// Team Member run their tool of the MCP posting catalog.
+	...Object.entries(assistantTools).map(([key, entry]) => {
+		const [resource, operation] = key.split('.');
+		return [resource, operation, 'MCP', entry.tool];
+	}),
 ];
+
+/** A value for every required field of the MCP-backed operations. */
+const assistantInput: Record<string, unknown> = {
+	threadId: 'thread-1',
+	messageId: 'message-1',
+	message: 'Thanks!',
+	emoji: '👍',
+	ruleId: 'rule-1',
+	deliveryId: 'delivery-1',
+	sourceId: 'source-1',
+	name: 'QA rule',
+	routes: '[{"sourceAccountId":"account-1","destinationAccountId":"account-2"}]',
+	targetAccountIds: 'account-1, account-2',
+	enabled: true,
+	comment: 'Looks good',
+	content: 'Team note',
+	commentId: 'comment-1',
+	assigneeMemberId: 'none',
+	threadIds: 'thread-1, thread-2',
+	bulkAction: 'resolve',
+};
+Object.assign(input, assistantInput);
 
 function context(params: Record<string, unknown>, response?: unknown) {
 	const calls: IHttpRequestOptions[] = [];
@@ -613,13 +642,97 @@ describe('posting options and HTTP failure handling', () => {
 			limit: 100,
 		});
 	});
-	it('rejects deferred resources even when supplied through expressions', async () => {
-		for (const resource of ['inbox', 'analytics', 'comment', 'savedReply']) {
+	it('rejects unknown resources and operations even when supplied through expressions', async () => {
+		for (const resource of ['comment', 'webhook', 'ai']) {
 			const { ctx, request } = context({ resource, operation: 'getMany' });
 			await expect(node.execute.call(ctx as never)).rejects.toThrow(
 				`The resource '${resource}' is not supported`,
 			);
 			expect(request).not.toHaveBeenCalled();
 		}
+		const { ctx, request } = context({ resource: 'inbox', operation: 'getMany' });
+		await expect(node.execute.call(ctx as never)).rejects.toThrow(
+			"The operation 'getMany' is not supported for the resource 'inbox'",
+		);
+		expect(request).not.toHaveBeenCalled();
 	});
 });
+
+describe('MCP-backed operations', () => {
+	const sent = (calls: IHttpRequestOptions[]) => JSON.parse(calls[0].body as string).params;
+
+	it('send lists, JSON, numbers, null and renamed fields as the tool takes them', async () => {
+		const { ctx, calls } = context({
+			resource: 'inbox',
+			operation: 'updateMany',
+			threadIds: ' thread-1, thread-2 ,',
+			bulkAction: 'assign',
+			additionalFields: { assigneeMemberId: 'none' },
+		});
+		await node.execute.call(ctx as never);
+		expect(sent(calls)).toEqual({
+			name: 'update_conversations_bulk',
+			arguments: { threadIds: ['thread-1', 'thread-2'], action: 'assign', assigneeMemberId: null },
+		});
+
+		const sync = context({
+			resource: 'platformSync',
+			operation: 'createRule',
+			name: 'QA',
+			routes: '[{"sourceAccountId":"a","destinationAccountId":"b"}]',
+			additionalFields: { delayMinutes: 5.7, mode: 'auto', contentTypes: [] },
+		});
+		await node.execute.call(sync.ctx as never);
+		expect(sent(sync.calls).arguments).toEqual({
+			name: 'QA',
+			routes: [{ sourceAccountId: 'a', destinationAccountId: 'b' }],
+			delayMinutes: 5,
+			mode: 'auto',
+		});
+
+		const top = context({
+			resource: 'analytics',
+			operation: 'getTopPosts',
+			additionalFields: { numberOfPosts: 10 },
+		});
+		await node.execute.call(top.ctx as never);
+		expect(sent(top.calls).arguments).toEqual({ limit: 10 });
+	});
+
+	it('refuses a required field left empty and JSON that does not parse', async () => {
+		const empty = context({ resource: 'inbox', operation: 'reply', threadId: ' ', message: 'Hi' });
+		await expect(node.execute.call(empty.ctx as never)).rejects.toThrow(
+			"The field 'threadId' is required",
+		);
+		expect(empty.request).not.toHaveBeenCalled();
+		const json = context({
+			resource: 'platformSync',
+			operation: 'createRule',
+			name: 'QA',
+			routes: '[{',
+		});
+		await expect(node.execute.call(json.ctx as never)).rejects.toThrow(
+			"The field 'routes' must be valid JSON",
+		);
+	});
+
+	it('return one item per entry of a list answer', async () => {
+		const answer = (payload: unknown) =>
+			`event: message\r\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(payload) }] } })}\r\n\r\n`;
+		const list = context(
+			{ resource: 'inbox', operation: 'getConversations' },
+			answer({ conversations: [{ id: 'a' }, { id: 'b' }], total: 2, hasMore: false }),
+		);
+		const output = await node.execute.call(list.ctx as never);
+		expect(output[0].map((item) => item.json)).toEqual([{ id: 'a' }, { id: 'b' }]);
+
+		const messages = context(
+			{ resource: 'inbox', operation: 'getMessages', threadId: 'thread-1' },
+			answer({ messages: [{ id: 'm' }], hasMore: true, nextBefore: 'm' }),
+		);
+		const kept = await node.execute.call(messages.ctx as never);
+		expect(kept[0]).toHaveLength(1);
+		expect(kept[0][0].json.nextBefore).toBe('m');
+	});
+});
+
