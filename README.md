@@ -148,6 +148,7 @@ The tests cover the operation list, request mapping, thread and media options, p
 
 ## Version history
 
+- **0.3.1** — The package author is Social media studio, mahade@so-me.studio, so the package is linked to the so-me.studio domain. No code change.
 - **0.3.0** — Adds Analytics, Approval, Inbox, Post Comment, Saved Reply, Team Member, Auto-Share and Platform Sync: 47 operations that run the Social Media Studio MCP posting tools, the same ones Claude and ChatGPT use. Existing operations, parameter names and trigger events do not change.
 - **0.2.3** — The trigger ignores a delivery that has no event name (missing, empty or not text). Before, such a delivery started the workflow even when it matched none of the selected events.
 - **0.2.2** — Date fields (Schedule For, the calendar range) are read in the time zone of the workflow and sent to the API in UTC. Before, the API read them in the server's time zone, so a post could publish hours early or late.
