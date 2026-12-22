@@ -73,6 +73,14 @@ describe('labels and descriptions', () => {
 			media: 'media',
 			post: 'post',
 			socialAccount: 'social account',
+			analytics: 'analytics',
+			approval: 'review',
+			autoShare: 'auto-share',
+			inbox: 'inbox',
+			platformSync: 'platform sync',
+			postComment: 'team comment',
+			savedReply: 'saved repl',
+			teamMember: 'team member',
 		};
 		for (const operation of properties.filter((p) => p.name === 'operation')) {
 			const resource = operation.displayOptions?.show?.resource?.[0] as string;

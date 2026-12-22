@@ -1,0 +1,1530 @@
+{
+ "source": "filterToolsForProfile(TOOL_DEFINITIONS, \"posting\") in the Social media studio backend, 2026-12-22",
+ "tools": [
+  {
+   "name": "list_post_comments",
+   "title": "List Post Team Notes",
+   "readOnly": true,
+   "description": "List the team's internal notes on a post in Social media studio (the discussion on the post, never published). For comments people wrote on the social platforms, use list_conversations with kind \"comments\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number (default: 1)"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Items per page (max 100, default: 20)"
+     }
+    },
+    "required": [
+     "postId"
+    ]
+   }
+  },
+  {
+   "name": "add_post_comment",
+   "title": "Add Post Team Note",
+   "readOnly": false,
+   "description": "Add an internal note to a post for the team (nothing is published). To answer a comment on a social platform, use reply_to_conversation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID"
+     },
+     "content": {
+      "type": "string",
+      "description": "Note text"
+     }
+    },
+    "required": [
+     "postId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "update_post_comment",
+   "title": "Update Post Team Note",
+   "readOnly": false,
+   "description": "Edit one of your own internal notes on a post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commentId": {
+      "type": "string",
+      "description": "Note id (id from list_post_comments)"
+     },
+     "content": {
+      "type": "string",
+      "description": "New note text"
+     }
+    },
+    "required": [
+     "commentId",
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "delete_post_comment",
+   "title": "Delete Post Team Note",
+   "readOnly": false,
+   "description": "Delete an internal note on a post: your own, or any note when you own the workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "commentId": {
+      "type": "string",
+      "description": "Note id (id from list_post_comments)"
+     }
+    },
+    "required": [
+     "commentId"
+    ]
+   }
+  },
+  {
+   "name": "list_conversations",
+   "title": "List Conversations",
+   "readOnly": true,
+   "description": "List inbox conversations (DMs) and comment conversations of every connected account, newest activity first: who wrote, the last message, unread and resolved state, the assignee, the post a comment is on, and whether a reply can be sent now. Read one with get_messages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "inbox",
+       "comments",
+       "all"
+      ],
+      "description": "inbox: direct messages. comments: comments, mentions and shares (Google Business Profile reviews, Facebook recommendations and WordPress site comments too). all (default): both."
+     },
+     "unread": {
+      "type": "boolean",
+      "description": "true: unread only. false: read only."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "inbox",
+       "archive",
+       "all"
+      ],
+      "description": "inbox (default): not archived. archive: archived only. all: both."
+     },
+     "platforms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "FACEBOOK",
+        "INSTAGRAM",
+        "WHATSAPP",
+        "TWITTER",
+        "LINKEDIN_PAGE",
+        "TIKTOK",
+        "YOUTUBE",
+        "THREADS",
+        "BLUESKY",
+        "MASTODON",
+        "GOOGLE_MY_BUSINESS",
+        "WORDPRESS",
+        "TELEGRAM",
+        "DISCORD",
+        "SLACK"
+       ]
+      },
+      "description": "Only these platforms."
+     },
+     "assignee": {
+      "type": "string",
+      "enum": [
+       "me",
+       "unassigned",
+       "all"
+      ],
+      "description": "me: assigned to you. unassigned: assigned to nobody. all (default)."
+     },
+     "replyWindow": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closing"
+      ],
+      "description": "WhatsApp, Facebook and Instagram DMs whose 24-hour reply window is open, or closes within 2 hours."
+     },
+     "search": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Name of the person or account, platform, or last message text."
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Page number (default 1)"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Conversations per page (default 20)"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_messages",
+   "title": "Get Messages",
+   "readOnly": true,
+   "description": "Read a conversation: who it is with, the post a comment is on, whether a reply can be sent now, and its messages oldest first (the newest ones by default). When hasMore is true, pass nextBefore as before to read older messages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Messages to return (default 30)"
+     },
+     "before": {
+      "type": "string",
+      "format": "uuid",
+      "description": "nextBefore of the previous answer: the messages older than that one"
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   }
+  },
+  {
+   "name": "reply_to_conversation",
+   "title": "Reply To Conversation",
+   "readOnly": false,
+   "description": "Send a reply in a conversation: a direct message, or a public reply under the comment. A Google Business Profile review takes one reply from the business: once it has one, change it with edit_inbox_message. A reply over the platform limit, or on a platform whose comments are paused, is refused before anything is sent. When the workspace requires approval for MCP replies, the reply is saved as a draft for a teammate to send (status \"pending_approval\").",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reply text"
+     },
+     "replyToMessageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Comments and mentions: the message (id from get_messages) to answer. Default: the person's newest comment."
+     }
+    },
+    "required": [
+     "threadId",
+     "message"
+    ]
+   }
+  },
+  {
+   "name": "update_conversation",
+   "title": "Update Conversation",
+   "readOnly": false,
+   "description": "Mark a conversation resolved, unresolved (open again) or archived, and/or read or unread. Marking it read also marks it read on the platform where it can.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "threadStatus": {
+      "type": "string",
+      "enum": [
+       "unresolved",
+       "resolved",
+       "archived"
+      ],
+      "description": "New status"
+     },
+     "isSeen": {
+      "type": "boolean",
+      "description": "true: read. false: unread."
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   }
+  },
+  {
+   "name": "list_saved_replies",
+   "title": "List Saved Replies",
+   "readOnly": true,
+   "description": "List saved reply templates",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "number",
+      "description": "Page number (default: 1)"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Items per page (max 100, default: 20)"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_approvals",
+   "title": "List Approvals",
+   "readOnly": true,
+   "description": "List the posts waiting for the workspace owner's approval, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "approve_post",
+   "title": "Approve Post",
+   "readOnly": false,
+   "description": "Approve a post waiting for approval (workspace owner only). A post with a time still ahead is scheduled for it; any other publishes now. The comment, if given, is saved as the review comment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID to approve"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Optional approval comment"
+     }
+    },
+    "required": [
+     "postId"
+    ]
+   }
+  },
+  {
+   "name": "reject_post",
+   "title": "Reject Post",
+   "readOnly": false,
+   "description": "Reject a post waiting for approval (workspace owner only), with the reason its author sees. The reason is also added to the post's team notes. The author can fix the post and resubmit it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID to reject"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Required reason for rejection"
+     }
+    },
+    "required": [
+     "postId",
+     "comment"
+    ]
+   }
+  },
+  {
+   "name": "list_team_members",
+   "title": "List Team Members",
+   "readOnly": true,
+   "description": "List the members of your workspace with their role. Their id is what assign_conversation takes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_post_analytics",
+   "title": "Get Post Analytics",
+   "readOnly": true,
+   "description": "How one published post did: its platform's latest numbers (views, reach, likes, comments, shares) and the change since the last read. Google gives no insights for single Google Business Profile posts: use get_account_analytics for the location.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID"
+     }
+    },
+    "required": [
+     "postId"
+    ]
+   }
+  },
+  {
+   "name": "mark_comments_as_read",
+   "title": "Mark Post Team Notes As Read",
+   "readOnly": false,
+   "description": "Mark the team's internal notes on a post as read for you.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID"
+     }
+    },
+    "required": [
+     "postId"
+    ]
+   }
+  },
+  {
+   "name": "edit_inbox_message",
+   "title": "Edit Inbox Message",
+   "readOnly": false,
+   "description": "Change the text of a message or reply the account sent, where the platform allows it: DMs on Telegram, Discord, Slack and Mastodon; replies on Facebook, YouTube, Mastodon, Google Business Profile and WordPress. Refused while the workspace requires approval for MCP replies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The outgoing message to change (id from get_messages)"
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "New text"
+     }
+    },
+    "required": [
+     "threadId",
+     "messageId",
+     "message"
+    ]
+   }
+  },
+  {
+   "name": "delete_inbox_message",
+   "title": "Delete Inbox Message",
+   "readOnly": false,
+   "description": "Delete a message or comment on the platform, where it allows it: the account's own on most platforms (on Google Business Profile, the business's reply to a review; a review itself cannot be deleted), and also other people's comments on Facebook, Instagram and WordPress (WordPress moves it to the site's trash) and messages in Telegram chats the bot administers and Discord server channels. Cannot be undone. Refused while the workspace requires approval for MCP replies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Message id (id of a message from get_messages)"
+     }
+    },
+    "required": [
+     "threadId",
+     "messageId"
+    ]
+   }
+  },
+  {
+   "name": "hide_inbox_message",
+   "title": "Hide Inbox Message",
+   "readOnly": false,
+   "description": "Hide a comment from the public, or show it again, where the platform allows it: Facebook, Instagram, X replies under your own posts, YouTube (held for review), TikTok, Bluesky and WordPress (held). Google Business Profile reviews cannot be hidden. The person who wrote it is not told.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The comment (id from get_messages)"
+     },
+     "hidden": {
+      "type": "boolean",
+      "description": "true to hide (default), false to show it again"
+     },
+     "banAuthor": {
+      "type": "boolean",
+      "description": "YouTube only: also ban the author from the channel"
+     }
+    },
+    "required": [
+     "threadId",
+     "messageId"
+    ]
+   }
+  },
+  {
+   "name": "update_review_comment",
+   "title": "Update Review Comment",
+   "readOnly": false,
+   "description": "Change the rejection reason of a rejected post (workspace owner only).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string",
+      "description": "Post UUID"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Review comment text"
+     }
+    },
+    "required": [
+     "postId",
+     "comment"
+    ]
+   }
+  },
+  {
+   "name": "list_gmb_locations",
+   "title": "List Google Business Profile Locations",
+   "readOnly": true,
+   "description": "List the locations of a Google Business Profile account. A Google Business Profile post goes to one location: set create_post's metaData.gmbLocationId to a location's id (locations/…). Pass a location id as locationId to get_account_analytics for that location alone. Snapchat is not supported in this posting connector release.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "type": "string",
+      "description": "Google Business Profile account id from list_accounts (or its provider id)"
+     }
+    },
+    "required": [
+     "accountId"
+    ]
+   }
+  },
+  {
+   "name": "get_platform_sync_overview",
+   "title": "Get Platform Sync Overview",
+   "readOnly": true,
+   "description": "Platform Sync copies posts that are published natively on one connected account (in the Facebook, Instagram, LinkedIn, X or Threads app, not through Social media studio) to other connected accounts. Returns every sync rule, each connected account with whether it can be a source or a destination (and why not), its detection health (ok, reconnect, error), and how often sources are checked. Posts made through Social media studio (the composer, Auto-share, the API, MCP) are never copied.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_platform_sync_history",
+   "title": "Get Platform Sync History",
+   "readOnly": true,
+   "description": "Native posts Platform Sync detected, newest first, each with its copies: destination, status (pending, dispatching, queued = a post was created, awaiting_review = saved as a draft, failed, skipped, cancelled), the reason when one failed or was skipped, and the copy's post or draft id with that post's own publish status. 20 per page.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Only posts detected on this source account"
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Page number (default 1)"
+     }
+    }
+   }
+  },
+  {
+   "name": "create_platform_sync_rule",
+   "title": "Create Platform Sync Rule",
+   "readOnly": false,
+   "description": "Create a rule that copies native posts from source accounts to destination accounts. Only posts published after the rule is created are copied. Sources: Facebook Page, Instagram, LinkedIn Page, X, Threads. Destinations: Facebook, Instagram, LinkedIn (profile or Page), X, Threads, TikTok (TikTok copies are always drafts). At most 20 rules per workspace. Not on the Lite plan.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Rule name"
+     },
+     "routes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "Source → destination pairs, all account ids from get_platform_sync_overview. A source must have canBeSource, a destination canBeDestination. One rule may hold several sources and destinations.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sourceAccountId": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Account whose native posts are copied"
+        },
+        "destinationAccountId": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Account that receives the copy"
+        }
+       },
+       "required": [
+        "sourceAccountId",
+        "destinationAccountId"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "review"
+      ],
+      "description": "auto: copies publish on their own. review: copies become drafts a person publishes. Defaults to review over MCP."
+     },
+     "contentTypes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "text",
+        "image",
+        "gallery",
+        "video"
+       ]
+      },
+      "description": "Kinds of native posts to copy (default: all four)."
+     },
+     "incompatiblePolicy": {
+      "type": "string",
+      "enum": [
+       "skip",
+       "review"
+      ],
+      "description": "What happens to a copy the destination cannot take as is (for example a text-only post to Instagram): skip it, or save it as a draft for review. Default skip."
+     },
+     "delayMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "description": "Minutes to wait before a copy is sent (default 0)."
+     }
+    },
+    "required": [
+     "name",
+     "routes"
+    ]
+   }
+  },
+  {
+   "name": "update_platform_sync_rule",
+   "title": "Update Platform Sync Rule",
+   "readOnly": false,
+   "description": "Change a Platform Sync rule. Only the fields sent change; routes replaces the rule's whole route list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Platform Sync rule id"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Rule name"
+     },
+     "routes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "Source → destination pairs, all account ids from get_platform_sync_overview. A source must have canBeSource, a destination canBeDestination. One rule may hold several sources and destinations.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "sourceAccountId": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Account whose native posts are copied"
+        },
+        "destinationAccountId": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Account that receives the copy"
+        }
+       },
+       "required": [
+        "sourceAccountId",
+        "destinationAccountId"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "review"
+      ],
+      "description": "auto: copies publish on their own. review: copies become drafts."
+     },
+     "contentTypes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "text",
+        "image",
+        "gallery",
+        "video"
+       ]
+      },
+      "description": "Kinds of native posts to copy (default: all four)."
+     },
+     "incompatiblePolicy": {
+      "type": "string",
+      "enum": [
+       "skip",
+       "review"
+      ],
+      "description": "What happens to a copy the destination cannot take as is (for example a text-only post to Instagram): skip it, or save it as a draft for review. Default skip."
+     },
+     "delayMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "description": "Minutes to wait before a copy is sent (default 0)."
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "pause_platform_sync_rule",
+   "title": "Pause Platform Sync Rule",
+   "readOnly": false,
+   "description": "Pause a Platform Sync rule: it copies nothing new, and copies it has not sent yet are cancelled. Posts made while it is paused are not copied after it is resumed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Platform Sync rule id"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "resume_platform_sync_rule",
+   "title": "Resume Platform Sync Rule",
+   "readOnly": false,
+   "description": "Resume a paused Platform Sync rule. It starts from now: posts published while it was paused are not copied.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Platform Sync rule id"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "delete_platform_sync_rule",
+   "title": "Delete Platform Sync Rule",
+   "readOnly": false,
+   "description": "Delete a Platform Sync rule. Copies it has not sent yet are cancelled; copies already published stay on the platforms.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Platform Sync rule id"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "retry_platform_sync_delivery",
+   "title": "Retry Platform Sync Copy",
+   "readOnly": false,
+   "description": "Send again a copy that failed or was skipped (a delivery id from get_platform_sync_history). A copy that was created as a post and then failed to publish is retried with retry_post on its postId instead.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deliveryId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Delivery (copy) id from get_platform_sync_history"
+     }
+    },
+    "required": [
+     "deliveryId"
+    ]
+   }
+  },
+  {
+   "name": "cancel_platform_sync_delivery",
+   "title": "Cancel Platform Sync Copy",
+   "readOnly": false,
+   "description": "Cancel a copy that is still waiting to be sent (status pending, for example during the rule's delay).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deliveryId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Delivery (copy) id from get_platform_sync_history"
+     }
+    },
+    "required": [
+     "deliveryId"
+    ]
+   }
+  },
+  {
+   "name": "list_auto_share_sources",
+   "title": "List Auto-share Sources",
+   "readOnly": true,
+   "description": "Auto-share turns new items from a connected website, store or workspace app into social posts. Lists the sources connected to this workspace (WordPress, Webflow, Wix, Shopify, Notion, HubSpot, Mailchimp, Brevo, ClickUp, Pipedrive) with their id, platform, name and whether they need a reconnect. Sources are connected in the app (https://app.so-me.studio/auto-share); this tool cannot connect one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_auto_share_source_options",
+   "title": "Get Auto-share Source Options",
+   "readOnly": true,
+   "description": "The choices a rule on this source can use: WordPress content types, categories and tags; Webflow collections; Notion databases with their checkbox properties; ClickUp lists with their statuses; Shopify triggers and order milestones. Reads the source live.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sourceId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Source id from list_auto_share_sources"
+     }
+    },
+    "required": [
+     "sourceId"
+    ]
+   }
+  },
+  {
+   "name": "list_auto_share_rules",
+   "title": "List Auto-share Rules",
+   "readOnly": true,
+   "description": "Every Auto-share rule: its source, the accounts it posts to, caption template, draft or auto, filters, on or off, and when its source was last checked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_auto_share_rule_items",
+   "title": "Get Auto-share Rule Items",
+   "readOnly": true,
+   "description": "What a rule picked up, newest first: each source item's title and link, and whether it was shared, saved as a draft or failed (with the error). A shared item's postId opens with get_post.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Auto-share rule id"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "description": "How many items (default 20)"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "create_auto_share_rule",
+   "title": "Create Auto-share Rule",
+   "readOnly": false,
+   "description": "Create an Auto-share rule on a connected source. Only items published (or, for Notion and ClickUp, marked ready) after the rule is created are shared; the source is checked about every 10 minutes. Notion and ClickUp rules need sourceFilters; read the choices with get_auto_share_source_options.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Rule name"
+     },
+     "sourceId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Source id from list_auto_share_sources"
+     },
+     "targetAccountIds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "description": "Social account ids (from list_accounts) the posts go to. At most 10."
+     },
+     "captionTemplate": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Post text template. Tokens: {title}, {link}, {excerpt}. Default \"{title} {link}\". Sources with no public link (ClickUp, Pipedrive, Notion pages that are not public) post no link."
+     },
+     "includeFeaturedImage": {
+      "type": "boolean",
+      "description": "Attach the item's featured image (default true)"
+     },
+     "publishMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "draft"
+      ],
+      "description": "auto: each item is published on its own. draft: each item becomes a draft a person reviews. Defaults to draft over MCP."
+     },
+     "contentTypes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "posts",
+        "pages",
+        "items"
+       ]
+      },
+      "description": "WordPress only: \"posts\", \"pages\" or both (default [\"posts\"]). Every other source uses \"items\", which is set for you."
+     },
+     "sourceFilters": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Source filters, keyed by the source platform; the values come from get_auto_share_source_options. wordpress: {excludedCategoryIds, excludedTagIds}; webflow: {collectionIds} (none = all); notion: {databaseIds, checkboxProperty} (required: a page is shared when that box is ticked); clickup: {listIds (≤20), status} (required: a task is shared when it reaches that status); shopify: {trigger: \"products\" | \"order_milestones\"}. On update the object replaces the stored one; null clears it.",
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "name",
+     "sourceId",
+     "targetAccountIds"
+    ]
+   }
+  },
+  {
+   "name": "update_auto_share_rule",
+   "title": "Update Auto-share Rule",
+   "readOnly": false,
+   "description": "Change an Auto-share rule. Only the fields sent change. The source cannot change: delete the rule and create a new one. To turn a rule on or off use set_auto_share_rule_enabled.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Auto-share rule id"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Rule name"
+     },
+     "targetAccountIds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "description": "Social account ids (from list_accounts) the posts go to. At most 10."
+     },
+     "captionTemplate": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Post text template. Tokens: {title}, {link}, {excerpt}. Default \"{title} {link}\". Sources with no public link (ClickUp, Pipedrive, Notion pages that are not public) post no link."
+     },
+     "includeFeaturedImage": {
+      "type": "boolean",
+      "description": "Attach the item's featured image"
+     },
+     "publishMode": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "draft"
+      ],
+      "description": "auto: items are published on their own. draft: items become drafts."
+     },
+     "contentTypes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "posts",
+        "pages",
+        "items"
+       ]
+      },
+      "description": "WordPress only: \"posts\", \"pages\" or both (default [\"posts\"]). Every other source uses \"items\", which is set for you."
+     },
+     "sourceFilters": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Source filters, keyed by the source platform; the values come from get_auto_share_source_options. wordpress: {excludedCategoryIds, excludedTagIds}; webflow: {collectionIds} (none = all); notion: {databaseIds, checkboxProperty} (required: a page is shared when that box is ticked); clickup: {listIds (≤20), status} (required: a task is shared when it reaches that status); shopify: {trigger: \"products\" | \"order_milestones\"}. On update the object replaces the stored one; null clears it.",
+      "additionalProperties": true
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "set_auto_share_rule_enabled",
+   "title": "Turn Auto-share Rule On or Off",
+   "readOnly": false,
+   "description": "Turn an Auto-share rule on (enabled true) or off (false). Items published while a rule is off are not shared after it is turned back on.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Auto-share rule id"
+     },
+     "enabled": {
+      "type": "boolean",
+      "description": "true = on, false = off"
+     }
+    },
+    "required": [
+     "ruleId",
+     "enabled"
+    ]
+   }
+  },
+  {
+   "name": "run_auto_share_rule_now",
+   "title": "Run Auto-share Rule Now",
+   "readOnly": false,
+   "description": "Check a rule's source now instead of waiting for the next check (about every 10 minutes). The rule must be on. New items are shared, or saved as drafts, by the rule's own settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Auto-share rule id"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "delete_auto_share_rule",
+   "title": "Delete Auto-share Rule",
+   "readOnly": false,
+   "description": "Delete an Auto-share rule and its item history. Posts it already made stay. The source stays connected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Auto-share rule id"
+     }
+    },
+    "required": [
+     "ruleId"
+    ]
+   }
+  },
+  {
+   "name": "get_analytics_overview",
+   "title": "Get Analytics Overview",
+   "readOnly": true,
+   "description": "Performance across every connected account for a window, next to the window before: reach, views, engagement and follower gain in total, per platform and per account; how many posts were published; the top posts and which format (reel, video, carousel, image, text, story) does best; and the best hours to post. Covers Facebook, Instagram, YouTube, LinkedIn Pages, X, Pinterest, Bluesky, Mastodon and Google Business Profile; TikTok is read with get_account_analytics. An account whose status is \"preparing\" is still being read: ask again in about 10 seconds. \"reconnect\" means the account needs reconnecting in the app.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 93,
+      "description": "How many days back from today (default 30, at most 93). Ignored when startDate and endDate are sent."
+     },
+     "startDate": {
+      "type": "string",
+      "description": "First day, YYYY-MM-DD (with endDate)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "Last day, YYYY-MM-DD (with startDate)"
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone for the days, such as Asia/Dhaka (default UTC)"
+     },
+     "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Only this account (default: every account)"
+     },
+     "includeDaily": {
+      "type": "boolean",
+      "description": "Add the day-by-day series (default false)"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_top_posts",
+   "title": "Get Top Posts",
+   "readOnly": true,
+   "description": "The best-performing posts published in a window, from stored post metrics (posts made in Social media studio and directly on the platform): views, reach, likes, comments, shares, saves and engagement, with a link; plus averages per format. Covers Facebook, Instagram, YouTube, LinkedIn (profiles and Pages), X, TikTok, Pinterest, Bluesky and Mastodon. Google gives no insights for single Google Business Profile posts: a location's views, calls, website clicks and direction requests are in get_account_analytics. syncing: true means the posts are being read now; ask again shortly for fuller numbers.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 93,
+      "description": "How many days back from today (default 30, at most 93). Ignored when startDate and endDate are sent."
+     },
+     "startDate": {
+      "type": "string",
+      "description": "First day, YYYY-MM-DD (with endDate)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "Last day, YYYY-MM-DD (with startDate)"
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone for the days, such as Asia/Dhaka (default UTC)"
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "How many posts (default 5)"
+     },
+     "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Only this account (default: every account)"
+     }
+    }
+   }
+  },
+  {
+   "name": "get_account_analytics",
+   "title": "Get Account Analytics",
+   "readOnly": true,
+   "description": "One account's detailed analytics from its platform: followers, reach, impressions, engagement and the platform's own metrics, day by day where the platform gives them. Works for Facebook Pages, Instagram, YouTube, LinkedIn Pages, X, TikTok, Pinterest, Bluesky, Mastodon, Google Business Profile and WhatsApp. A LinkedIn profile has no account analytics (use get_top_posts); Threads, WordPress, Dev.to, Dribbble, Telegram, Discord and Slack have none. Windows are at most 90 days (540 for Google Business Profile); a longer one is shortened and says so.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Social account id from list_accounts"
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 540,
+      "description": "How many days back from today (default 30, at most 540). Ignored when startDate and endDate are sent."
+     },
+     "startDate": {
+      "type": "string",
+      "description": "First day, YYYY-MM-DD (with endDate)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "Last day, YYYY-MM-DD (with startDate)"
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone for the days, such as Asia/Dhaka (default UTC)"
+     },
+     "locationId": {
+      "type": "string",
+      "description": "Google Business Profile only: one location, an id from list_gmb_locations (default: every location of the account)"
+     }
+    },
+    "required": [
+     "accountId"
+    ]
+   }
+  },
+  {
+   "name": "get_account_content_analytics",
+   "title": "Get Account Content Analytics",
+   "readOnly": true,
+   "description": "One account's posts, videos, stories or pins with each one's metrics, read from its platform. kind: Facebook posts or videos; Instagram posts or stories; LinkedIn Page posts; YouTube videos; X posts; Pinterest pins, top_pins or top_video_pins. For TikTok, Bluesky, Mastodon and LinkedIn profiles use get_top_posts with accountId. Google Business Profile has no per-post insights (Google gives none): use get_account_analytics for its locations. Windows are at most 90 days; a longer one is shortened and says so.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accountId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Social account id from list_accounts"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "posts",
+       "videos",
+       "stories",
+       "pins",
+       "top_pins",
+       "top_video_pins"
+      ],
+      "description": "What to list (default: the platform's main kind, posts, videos on YouTube or pins on Pinterest)"
+     },
+     "sortBy": {
+      "type": "string",
+      "enum": [
+       "IMPRESSION",
+       "ENGAGEMENT",
+       "OUTBOUND_CLICK",
+       "PIN_CLICK",
+       "SAVE"
+      ],
+      "description": "Pinterest top_pins and top_video_pins only: the metric to rank by"
+     },
+     "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90,
+      "description": "How many days back from today (default 30, at most 90). Ignored when startDate and endDate are sent."
+     },
+     "startDate": {
+      "type": "string",
+      "description": "First day, YYYY-MM-DD (with endDate)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "Last day, YYYY-MM-DD (with startDate)"
+     },
+     "timezone": {
+      "type": "string",
+      "description": "IANA time zone for the days, such as Asia/Dhaka (default UTC)"
+     }
+    },
+    "required": [
+     "accountId"
+    ]
+   }
+  },
+  {
+   "name": "get_inbox_overview",
+   "title": "Get Inbox Overview",
+   "readOnly": true,
+   "description": "What is waiting in the inbox and in Comments: open, unread, resolved and unassigned counts, unread per platform, the people who have waited longest for an answer, and the posts with the most unread comments. Start here for \"what needs my attention?\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "search_inbox_messages",
+   "title": "Search Inbox Messages",
+   "readOnly": true,
+   "description": "Find messages and comments whose text holds every word of the query (each word as a prefix), newest first. Each result names its conversation; open it with get_messages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 200,
+      "description": "Words to find (at least 2 letters or digits)."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "inbox",
+       "comments",
+       "all"
+      ],
+      "description": "inbox: direct messages. comments: comments, mentions and shares (Google Business Profile reviews, Facebook recommendations and WordPress site comments too). all (default): both."
+     },
+     "platforms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "enum": [
+        "FACEBOOK",
+        "INSTAGRAM",
+        "WHATSAPP",
+        "TWITTER",
+        "LINKEDIN_PAGE",
+        "TIKTOK",
+        "YOUTUBE",
+        "THREADS",
+        "BLUESKY",
+        "MASTODON",
+        "GOOGLE_MY_BUSINESS",
+        "WORDPRESS",
+        "TELEGRAM",
+        "DISCORD",
+        "SLACK"
+       ]
+      },
+      "description": "Only these platforms."
+     },
+     "accountIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 50,
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "description": "Only these connected accounts (ids from list_accounts)."
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "inbox",
+       "archive",
+       "all"
+      ],
+      "description": "inbox (default): not archived. archive: archived only. all: both."
+     },
+     "unread": {
+      "type": "boolean",
+      "description": "true: unread conversations only. false: read only."
+     },
+     "assignee": {
+      "type": "string",
+      "enum": [
+       "me",
+       "unassigned",
+       "all"
+      ],
+      "description": "me: assigned to you. unassigned: assigned to nobody. all (default)."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Results per page (default 20)."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "nextCursor of the previous page."
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "react_to_message",
+   "title": "React To Message",
+   "readOnly": false,
+   "description": "Add or remove the account's emoji reaction on a message or comment, where the platform allows it: DMs on Facebook, Instagram, WhatsApp, Telegram, Discord, Slack, Bluesky and Mastodon; comments on Facebook, TikTok, Bluesky and Mastodon (not Google Business Profile reviews). The person sees it. Refused while the workspace requires approval for MCP replies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Message id (id of a message from get_messages)"
+     },
+     "emoji": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "description": "The emoji, such as 👍 or ❤️ (Instagram DMs take ❤️ only)."
+     },
+     "remove": {
+      "type": "boolean",
+      "description": "true removes the reaction (default false: add it)."
+     }
+    },
+    "required": [
+     "threadId",
+     "messageId",
+     "emoji"
+    ]
+   }
+  },
+  {
+   "name": "send_private_reply",
+   "title": "Send Private Reply",
+   "readOnly": false,
+   "description": "Facebook and Instagram: answer a comment with a direct message to the person who wrote it. Meta allows one private reply per comment, within 7 days of the comment. The comment's conversation stays as it is; the DM opens or joins a DM conversation. Refused while the workspace requires approval for MCP replies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The comment conversation id"
+     },
+     "messageId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The comment's message id (an incoming message from get_messages)"
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The direct message text"
+     }
+    },
+    "required": [
+     "threadId",
+     "messageId",
+     "message"
+    ]
+   }
+  },
+  {
+   "name": "assign_conversation",
+   "title": "Assign Conversation",
+   "readOnly": false,
+   "description": "Give a conversation to a team member (they are told), or unassign it. The inbox lists it under that member.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Conversation id (id from list_conversations or search_inbox_messages)"
+     },
+     "assigneeMemberId": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Team member id (id from list_team_members), \"me\" for yourself, or null to unassign."
+     }
+    },
+    "required": [
+     "threadId",
+     "assigneeMemberId"
+    ]
+   }
+  },
+  {
+   "name": "update_conversations_bulk",
+   "title": "Update Conversations In Bulk",
+   "readOnly": false,
+   "description": "One action on up to 100 conversations: resolve, unresolve, archive, unarchive, read, unread, assign (with assigneeMemberId), pin or unpin (pins are your own). Conversations already in that state are skipped; the answer lists the ones that changed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "threadIds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "description": "Conversation ids"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "resolve",
+       "unresolve",
+       "archive",
+       "unarchive",
+       "read",
+       "unread",
+       "assign",
+       "pin",
+       "unpin"
+      ]
+     },
+     "assigneeMemberId": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "assign only: Team member id (id from list_team_members), \"me\" for yourself, or null to unassign."
+     }
+    },
+    "required": [
+     "threadIds",
+     "action"
+    ]
+   }
+  }
+ ]
+}
